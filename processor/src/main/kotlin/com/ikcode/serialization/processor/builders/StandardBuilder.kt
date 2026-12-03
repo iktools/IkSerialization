@@ -52,7 +52,7 @@ class StandardBuilder(
             classInfo.constructorParams.forEach { paramName ->
                 val field = classInfo.allProperties.firstOrNull {
                     paramName.name == it.ksName
-                }!!
+                } ?: throw NullPointerException("Constructor param $paramName is not found in ${classInfo.name}") //TODO log error
                 val data = "objData[\"${field.name}\"]!!"
 
                 if (field.type.isNullable)
