@@ -18,15 +18,20 @@ lateinit var logger: KSPLogger
 
 class SerializableProcessor(private val environment: SymbolProcessorEnvironment) : SymbolProcessor {
     private val services = mutableMapOf<SuperclassInfo, MutableList<PackerInfo>>()
+    private val processed = mutableSetOf<String>()
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
-        val symbols = resolver
+        val candidates = resolver
             .getSymbolsWithAnnotation(SerializableClass::class.java.canonicalName)
             .filterIsInstance<KSClassDeclaration>()
+            .filter { it.qualifiedName?.asString() !in processed }
             .toSet()
 
-        if (!symbols.iterator().hasNext())
-            return emptyList()
+        val (valid, invalid) = candidates.partition { it.validate() }
+        val symbols = valid.toSet()
+
+        if (symbols.isEmpty())
+            return invalid
 
         val types = TypeUtil(resolver)
 
@@ -79,7 +84,8 @@ class SerializableProcessor(private val environment: SymbolProcessorEnvironment)
             }
         }
 
-        return symbols.filterNot { it.validate() }.toList()
+        processed += symbols.mapNotNull { it.qualifiedName?.asString() }
+        return invalid
     }
 
     override fun finish() {
